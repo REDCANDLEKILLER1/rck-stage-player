@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RCK Stage Player</title>
+<style>
+  :root{ --grn:#00FF00; --dim:#0a2a0a; --panel:#0d0d0d; --line:#1e3a1e; --txt:#e8ffe8; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#000; color:var(--txt); font-family:"Optimistic AI VF",system-ui,sans-serif; }
+  header{ padding:14px 18px 8px; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  h1{ font-size:22px; margin:0; color:var(--grn); letter-spacing:.5px; }
+  header .sub{ color:#9fd89f; font-size:13px; }
+  .wrap{ display:grid; grid-template-columns:340px 1fr; gap:14px; padding:10px 14px 18px; }
+  @media (max-width:820px){ .wrap{ grid-template-columns:1fr; } }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .card h2{ margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:#9fd89f; }
+  button{ background:#111; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:9px 13px; font-size:14px; cursor:pointer; }
+  button:hover{ border-color:var(--grn); }
+  button.primary{ background:var(--grn); color:#000; font-weight:700; border-color:var(--grn); }
+  button.on{ background:var(--grn); color:#000; font-weight:700; }
+  button.small{ padding:4px 9px; font-size:12px; border-radius:8px; }
+  select,input[type=text]{ background:#000; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:14px; width:100%; }
+  .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .row + .row{ margin-top:8px; }
+  /* sets */
+  .settab{ display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; margin-bottom:6px; }
+  .settab.active{ border-color:var(--grn); background:var(--dim); }
+  .settab .cnt{ color:#9fd89f; font-size:12px; }
+  /* tracks */
+  #tracks{ list-style:none; margin:0; padding:0; max-height:52vh; overflow:auto; }
+  #tracks li{ display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid transparent; border-bottom:1px solid #142514; cursor:pointer; border-radius:8px; }
+  #tracks li:hover{ background:#0a140a; }
+  #tracks li.current{ border-color:var(--grn); background:var(--dim); }
+  #tracks li.played{ opacity:.42; }
+  #tracks li .nm{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  #tracks li .st{ font-size:11px; color:#9fd89f; }
+  #tracks li.missing .nm{ color:#ff9d9d; }
+  /* stage */
+  #nowTitle{ font-size:30px; font-weight:800; line-height:1.15; min-height:38px; }
+  #nowSet{ color:#9fd89f; font-size:13px; margin-top:2px; }
+  .bigbtns{ display:flex; gap:10px; margin:16px 0 6px; flex-wrap:wrap; }
+  .bigbtns button{ font-size:19px; padding:14px 20px; border-radius:12px; }
+  #playBtn{ min-width:130px; }
+  #progWrap{ height:16px; background:#111; border:1px solid var(--line); border-radius:9px; margin:14px 0 6px; cursor:pointer; }
+  #prog{ height:100%; width:0%; background:var(--grn); border-radius:9px; }
+  .times{ display:flex; justify-content:space-between; font-size:13px; color:#9fd89f; }
+  input[type=range]{ width:100%; accent-color:var(--grn); }
+  .hint{ font-size:12px; color:#7fa87f; line-height:1.5; }
+  .toggleRow{ display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .pill{ font-size:11px; border:1px solid var(--line); border-radius:20px; padding:2px 9px; color:#9fd89f; }
+  #drop{ border:1.5px dashed var(--line); border-radius:12px; padding:16px; text-align:center; color:#9fd89f; font-size:14px; }
+  #drop.over{ border-color:var(--grn); color:var(--grn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>RCK STAGE PLAYER</h1>
+  <span class="sub">Plays one track, then stops. You run the show.</span>
+</header>
+
+<div class="wrap">
+  <div>
+    <div class="card">
+      <h2>Music library</h2>
+      <div id="drop">Drop audio files here</div>
+      <div class="row" style="margin-top:10px">
+        <button id="addFiles" class="primary">Add songs</button>
+        <button id="addFolder">Add a folder</button>
+      </div>
+      <div class="row">
+        <button id="reconnect">Reconnect library</button>
+        <span class="hint">After a reload, one click brings your songs back.</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Sets</h2>
+      <div id="sets"></div>
+      <div class="row">
+        <input type="text" id="newSetName" placeholder="New set name — e.g. Spiffy, My Catalog">
+        <button id="newSet">Add set</button>
+      </div>
+      <div class="row">
+        <button id="renameSet" class="small">Rename set</button>
+        <button id="deleteSet" class="small">Delete set</button>
+        <button id="resetPlayed" class="small">Reset played marks</button>
+      </div>
+      <p class="hint">New songs land in the set you have open. Drag songs to reorder them. A song dims once it has played.</p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>Send music to</h2>
+      <select id="sink"></select>
+      <div class="row"><button id="refreshSink" class="small">Refresh device list</button></div>
+      <p class="hint">On the show PC, pick <b>CABLE Input</b> here so the music goes down the cable into the Space, while your own ears stay on the room from your phone or speakers. This tab never touches your microphone.</p>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Now on stage</h2>
+      <div id="nowTitle">Nothing loaded</div>
+      <div id="nowSet">Pick a song from the list, or press Next.</div>
+      <div class="bigbtns">
+        <button id="prevBtn" title="Back (←)">⏮ Back</button>
+        <button id="playBtn" class="primary" title="Play / Pause (Space)">▶ Play</button>
+        <button id="stopBtn" title="Stop (S)">⏹ Stop</button>
+        <button id="nextBtn" title="Next (→)">Next ⏭</button>
+      </div>
+      <div id="progWrap"><div id="prog"></div></div>
+      <div class="times"><span id="tEl">0:00</span><span id="tLeft">-0:00</span></div>
+      <div class="toggleRow">
+        <span>Volume</span>
+      </div>
+      <input type="range" id="vol" min="0" max="100" value="90">
+      <div class="toggleRow">
+        <button id="modeBtn" class="on">Stops after each song</button>
+        <span class="hint">Tap to switch to “Roll the whole set” when you do want it to keep playing.</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 id="listTitle">Songs</h2>
+      <ul id="tracks"></ul>
+      <p class="hint" id="emptyHint">No songs in this set yet. Add some on the left.</p>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileFallback" accept="audio/*" multiple hidden>
+<input type="file" id="folderFallback" accept="audio/*" multiple webkitdirectory hidden>
+<audio id="au" preload="metadata"></audio>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const au = $("#au");
+const AUDIO_EXT = /\.(mp3|m4a|wav|ogg|oga|flac|aac|opus|webm)$/i;
+const uid = () => Math.random().toString(36).slice(2,10);
+
+/* ---------- state ---------- */
+let S = JSON.parse(localStorage.getItem("rcksp-state") || "null") || {
+  sets:[{id:uid(), name:"My Catalog", trackIds:[]}],
+  tracks:{}, activeSetId:null, currentTrackId:null, stopAfter:true, volume:90
+};
+if(!S.activeSetId || !S.sets.find(s=>s.id===S.activeSetId)) S.activeSetId = S.sets[0].id;
+const files = new Map();       // trackId -> File (resolved this session)
+const handles = new Map();     // trackId -> FileSystemFileHandle
+let objUrl = null;
+
+function save(){ localStorage.setItem("rcksp-state", JSON.stringify(S)); }
+const activeSet = () => S.sets.find(s=>s.id===S.activeSetId);
+
+/* ---------- IndexedDB for file handles ---------- */
+const idb = {
+  db:null,
+  open(){ return new Promise((res,rej)=>{ const r=indexedDB.open("rck-stage-player",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("handles");
+    r.onsuccess=()=>{ idb.db=r.result; res(); }; r.onerror=()=>rej(r.error); }); },
+  put(id,h){ return new Promise((res,rej)=>{ const t=idb.db.transaction("handles","readwrite");
+    t.objectStore("handles").put(h,id); t.oncomplete=res; t.onerror=()=>rej(t.error); }); },
+  del(id){ return new Promise((res,rej)=>{ const t=idb.db.transaction("handles","readwrite");
+    t.objectStore("handles").delete(id); t.oncomplete=res; t.onerror=()=>rej(t.error); }); },
+  all(){ return new Promise((res,rej)=>{ const out={}; const t=idb.db.transaction("handles","readonly");
+    const c=t.objectStore("handles").openCursor();
+    c.onsuccess=()=>{ const cur=c.result; if(cur){ out[cur.key]=cur.value; cur.continue(); } else res(out); };
+    c.onerror=()=>rej(c.error); }); }
+};
+
+/* ---------- library ---------- */
+async function addTrack(file, handle, setId){
+  const id = uid();
+  S.tracks[id] = { id, name:file.name.replace(/\.[^.]+$/,""), played:false };
+  S.sets.find(s=>s.id===setId).trackIds.push(id);
+  files.set(id, file);
+  if(handle){ handles.set(id, handle); try{ await idb.put(id, handle); }catch(e){} }
+  save(); render();
+}
+async function addFiles(list, setId){
+  for(const f of list){ if(AUDIO_EXT.test(f.name) || (f.type||"").startsWith("audio/")) await addTrack(f, null, setId); }
+}
+async function walkDir(dirHandle, setId){
+  for await (const entry of dirHandle.values()){
+    if(entry.kind==="file"){ const f = await entry.getFile(); if(AUDIO_EXT.test(f.name)) await addTrack(f, entry, setId); }
+    else if(entry.kind==="directory"){ await walkDir(entry, setId); }
+  }
+}
+
+$("#addFiles").onclick = async ()=>{
+  if(window.showOpenFilePicker){
+    try{ const hs = await showOpenFilePicker({multiple:true, types:[{description:"Audio", accept:{"audio/*":[".mp3",".m4a",".wav",".ogg",".flac",".aac",".opus"]}}]});
+      for(const h of hs){ const f = await h.getFile(); await addTrack(f, h, S.activeSetId); } }catch(e){}
+  } else $("#fileFallback").click();
+};
+$("#fileFallback").onchange = e=>{ addFiles([...e.target.files], S.activeSetId); e.target.value=""; };
+$("#addFolder").onclick = async ()=>{
+  if(window.showDirectoryPicker){
+    try{ const d = await showDirectoryPicker(); await walkDir(d, S.activeSetId); }catch(e){}
+  } else $("#folderFallback").click();
+};
+$("#folderFallback").onchange = e=>{ addFiles([...e.target.files], S.activeSetId); e.target.value=""; };
+
+const drop = $("#drop");
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", async e=>{
+  const items = [...(e.dataTransfer.items||[])];
+  let usedHandle = false;
+  for(const it of items){ if(it.getAsFileSystemHandle){ const h = await it.getAsFileSystemHandle();
+    if(h && h.kind==="file"){ usedHandle=true; const f = await h.getFile(); if(AUDIO_EXT.test(f.name)) await addTrack(f, h, S.activeSetId); } } }
+  if(!usedHandle) addFiles([...e.dataTransfer.files], S.activeSetId);
+});
+
+$("#reconnect").onclick = async ()=>{
+  for(const [id,h] of handles){
+    try{ if(await h.queryPermission({mode:"read"})!=="granted") await h.requestPermission({mode:"read"});
+      files.set(id, await h.getFile()); }catch(e){}
+  }
+  render();
+};
+
+/* ---------- sets ---------- */
+$("#newSet").onclick = ()=>{
+  const name = $("#newSetName").value.trim() || "New Set";
+  const s = {id:uid(), name, trackIds:[]}; S.sets.push(s); S.activeSetId = s.id;
+  $("#newSetName").value=""; save(); render();
+};
+$("#renameSet").onclick = ()=>{
+  const name = prompt("Rename this set:", activeSet().name);
+  if(name && name.trim()){ activeSet().name = name.trim(); save(); render(); }
+};
+$("#deleteSet").onclick = ()=>{
+  if(S.sets.length<=1){ alert("Keep at least one set."); return; }
+  if(!confirm("Delete the set “"+activeSet().name+"” and its song list? The files on your PC are not touched.")) return;
+  for(const id of activeSet().trackIds){ delete S.tracks[id]; files.delete(id); handles.delete(id); idb.del(id).catch(()=>{}); }
+  S.sets = S.sets.filter(s=>s.id!==S.activeSetId); S.activeSetId = S.sets[0].id;
+  if(!S.sets.find(s=>s.trackIds.includes(S.currentTrackId))) S.currentTrackId = null;
+  save(); render();
+};
+$("#resetPlayed").onclick = ()=>{ for(const id of activeSet().trackIds) S.tracks[id].played=false; save(); render(); };
+
+/* ---------- playback ---------- */
+async function ensureFile(id){
+  if(files.has(id)) return files.get(id);
+  const h = handles.get(id);
+  if(h){ try{ if(await h.queryPermission({mode:"read"})!=="granted") await h.requestPermission({mode:"read"});
+    const f = await h.getFile(); files.set(id, f); return f; }catch(e){ return null; } }
+  return null;
+}
+async function loadTrack(id, autoplay){
+  const f = await ensureFile(id);
+  if(!f){ alert("That song is not connected yet — click “Reconnect library”, or add the file again."); return; }
+  S.currentTrackId = id; save();
+  if(objUrl) URL.revokeObjectURL(objUrl);
+  objUrl = URL.createObjectURL(f);
+  au.src = objUrl;
+  render();
+  if(autoplay) au.play().catch(()=>{});
+}
+function queue(offset){
+  const ids = activeSet().trackIds; if(!ids.length) return;
+  let i = ids.indexOf(S.currentTrackId);
+  i = i<0 ? (offset>0?0:ids.length-1) : (i+offset+ids.length)%ids.length;
+  loadTrack(ids[i], true);
+}
+$("#playBtn").onclick = ()=>{
+  if(!S.currentTrackId){ queue(1); return; }
+  if(au.paused){ if(!au.src){ loadTrack(S.currentTrackId, true); } else au.play().catch(()=>{}); }
+  else au.pause();
+};
+$("#stopBtn").onclick = ()=>{ au.pause(); au.currentTime = 0; };
+$("#nextBtn").onclick = ()=>queue(1);
+$("#prevBtn").onclick = ()=>queue(-1);
+au.onended = ()=>{
+  const t = S.tracks[S.currentTrackId]; if(t){ t.played = true; save(); }
+  if(S.stopAfter){ render(); }
+  else queue(1);
+};
+au.onplay = ()=>{ $("#playBtn").textContent = "⏸ Pause"; };
+au.onpause = ()=>{ $("#playBtn").textContent = "▶ Play"; };
+au.ontimeupdate = ()=>{
+  if(au.duration){ $("#prog").style.width = (au.currentTime/au.duration*100)+"%"; }
+  $("#tEl").textContent = fmt(au.currentTime);
+  $("#tLeft").textContent = "-"+fmt(Math.max(0,(au.duration||0)-au.currentTime));
+};
+$("#progWrap").onclick = e=>{
+  if(!au.duration) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  au.currentTime = au.duration * ((e.clientX-r.left)/r.width);
+};
+$("#vol").value = S.volume; au.volume = S.volume/100;
+$("#vol").oninput = e=>{ S.volume = +e.target.value; au.volume = S.volume/100; save(); };
+$("#modeBtn").onclick = ()=>{
+  S.stopAfter = !S.stopAfter; save(); renderMode();
+};
+function renderMode(){
+  const b = $("#modeBtn");
+  b.textContent = S.stopAfter ? "Stops after each song" : "Rolling the whole set";
+  b.classList.toggle("on", S.stopAfter);
+}
+document.addEventListener("keydown", e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if(e.code==="Space"){ e.preventDefault(); $("#playBtn").click(); }
+  else if(e.key==="s"||e.key==="S"){ $("#stopBtn").click(); }
+  else if(e.key==="ArrowRight"){ queue(1); }
+  else if(e.key==="ArrowLeft"){ queue(-1); }
+});
+const fmt = s=>{ s=Math.floor(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+
+/* ---------- output device ---------- */
+async function listSinks(){
+  const sel = $("#sink"); const cur = sel.value;
+  try{
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const outs = devs.filter(d=>d.kind==="audiooutput");
+    sel.innerHTML = "";
+    if(!outs.length){ sel.innerHTML = "<option value=''>Default speakers</option>"; return; }
+    outs.forEach((d,i)=>{ const o=document.createElement("option"); o.value=d.deviceId;
+      o.textContent = d.label || ("Output "+(i+1)); sel.appendChild(o); });
+    if(cur) sel.value = cur;
+  }catch(e){ sel.innerHTML = "<option value=''>Default speakers</option>"; }
+}
+$("#sink").onchange = async e=>{ if(au.setSinkId){ try{ await au.setSinkId(e.target.value); }catch(err){} } };
+$("#refreshSink").onclick = listSinks;
+if(navigator.mediaDevices && navigator.mediaDevices.addEventListener)
+  navigator.mediaDevices.addEventListener("devicechange", listSinks);
+
+/* ---------- render ---------- */
+let dragId = null;
+function render(){
+  const setsEl = $("#sets"); setsEl.innerHTML = "";
+  for(const s of S.sets){
+    const b = document.createElement("button");
+    b.className = "settab" + (s.id===S.activeSetId ? " active" : "");
+    b.innerHTML = "<span>"+escapeHtml(s.name)+"</span><span class='cnt'>"+s.trackIds.length+" songs</span>";
+    b.onclick = ()=>{ S.activeSetId = s.id; save(); render(); };
+    setsEl.appendChild(b);
+  }
+  $("#listTitle").textContent = "Songs — " + activeSet().name;
+  const ul = $("#tracks"); ul.innerHTML = "";
+  const ids = activeSet().trackIds;
+  $("#emptyHint").style.display = ids.length ? "none" : "block";
+  for(const id of ids){
+    const t = S.tracks[id]; if(!t) continue;
+    const li = document.createElement("li");
+    li.draggable = true;
+    li.className = (id===S.currentTrackId?"current ":"") + (t.played?"played ":"") + (!files.has(id)&&!handles.has(id)?"missing":"");
+    li.innerHTML = "<span class='nm'>"+escapeHtml(t.name)+"</span>" +
+      (id===S.currentTrackId ? "<span class='st'>ON STAGE</span>" : t.played ? "<span class='st'>played</span>" : "") +
+      "<button class='small' data-mv='-1' title='Move up'>↑</button>" +
+      "<button class='small' data-mv='1' title='Move down'>↓</button>" +
+      "<button class='small' data-del='1' title='Remove from set'>✕</button>";
+    li.onclick = e=>{
+      const mv = e.target.getAttribute && e.target.getAttribute("data-mv");
+      const del = e.target.getAttribute && e.target.getAttribute("data-del");
+      if(mv){ move(id, +mv); e.stopPropagation(); return; }
+      if(del){ removeTrack(id); e.stopPropagation(); return; }
+      loadTrack(id, true);
+    };
+    li.ondragstart = ()=>{ dragId = id; };
+    li.ondragover = e=>e.preventDefault();
+    li.ondrop = e=>{ e.preventDefault(); if(dragId && dragId!==id) reorder(dragId, id); dragId=null; };
+    ul.appendChild(li);
+  }
+  const cur = S.tracks[S.currentTrackId];
+  $("#nowTitle").textContent = cur ? cur.name : "Nothing loaded";
+  $("#nowSet").textContent = cur ? ("From the set: " + (S.sets.find(s=>s.trackIds.includes(cur.id))||{}).name) : "Pick a song from the list, or press Next.";
+  renderMode();
+}
+function move(id, d){
+  const ids = activeSet().trackIds; const i = ids.indexOf(id); const j = i+d;
+  if(j<0||j>=ids.length) return; [ids[i],ids[j]]=[ids[j],ids[i]]; save(); render();
+}
+function reorder(fromId, toId){
+  const ids = activeSet().trackIds; const a = ids.indexOf(fromId), b = ids.indexOf(toId);
+  ids.splice(a,1); ids.splice(b,0,fromId); save(); render();
+}
+function removeTrack(id){
+  for(const s of S.sets) s.trackIds = s.trackIds.filter(x=>x!==id);
+  delete S.tracks[id]; files.delete(id); handles.delete(id); idb.del(id).catch(()=>{});
+  if(S.currentTrackId===id){ S.currentTrackId=null; au.pause(); au.removeAttribute("src"); }
+  save(); render();
+}
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ---------- boot ---------- */
+(async ()=>{
+  try{ await idb.open(); const all = await idb.all(); for(const k in all) handles.set(k, all[k]); }catch(e){}
+  render(); listSinks();
+})();
+</script>
+</body>
+</html>
