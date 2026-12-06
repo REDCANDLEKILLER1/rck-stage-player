@@ -5,95 +5,114 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RCK Stage Player</title>
 <style>
-  :root{ --grn:#00FF00; --dim:#0a2a0a; --panel:#0d0d0d; --line:#1e3a1e; --txt:#e8ffe8; }
+  :root{ --grn:#00FF00; --dim:#0a2a0a; --panel:#0d0d0d; --line:#1e3a1e; --txt:#e8ffe8; --amber:#ffcf4d; }
   *{ box-sizing:border-box; }
   body{ margin:0; background:#000; color:var(--txt); font-family:"Optimistic AI VF",system-ui,sans-serif; }
   header{ padding:14px 18px 8px; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
   h1{ font-size:22px; margin:0; color:var(--grn); letter-spacing:.5px; }
   header .sub{ color:#9fd89f; font-size:13px; }
-  .wrap{ display:grid; grid-template-columns:340px 1fr; gap:14px; padding:10px 14px 18px; }
-  @media (max-width:820px){ .wrap{ grid-template-columns:1fr; } }
+  .wrap{ display:grid; grid-template-columns:360px 1fr; gap:14px; padding:10px 14px 18px; }
+  @media (max-width:860px){ .wrap{ grid-template-columns:1fr; } }
   .card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
   .card h2{ margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:#9fd89f; }
+  .card h2 .tag{ color:var(--amber); }
   button{ background:#111; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:9px 13px; font-size:14px; cursor:pointer; }
   button:hover{ border-color:var(--grn); }
   button.primary{ background:var(--grn); color:#000; font-weight:700; border-color:var(--grn); }
   button.on{ background:var(--grn); color:#000; font-weight:700; }
   button.small{ padding:4px 9px; font-size:12px; border-radius:8px; }
-  select,input[type=text]{ background:#000; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:14px; width:100%; }
+  button.spot{ border-color:#5a4a12; color:var(--amber); }
+  select,input[type=text],input[type=number]{ background:#000; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:14px; }
+  input[type=text]{ width:100%; }
+  input[type=number]{ width:64px; }
+  select{ width:100%; }
   .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .row + .row{ margin-top:8px; }
-  /* sets */
-  .settab{ display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; margin-bottom:6px; }
-  .settab.active{ border-color:var(--grn); background:var(--dim); }
-  .settab .cnt{ color:#9fd89f; font-size:12px; }
-  /* tracks */
-  #tracks{ list-style:none; margin:0; padding:0; max-height:52vh; overflow:auto; }
-  #tracks li{ display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid transparent; border-bottom:1px solid #142514; cursor:pointer; border-radius:8px; }
-  #tracks li:hover{ background:#0a140a; }
-  #tracks li.current{ border-color:var(--grn); background:var(--dim); }
-  #tracks li.played{ opacity:.42; }
-  #tracks li .nm{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
-  #tracks li .st{ font-size:11px; color:#9fd89f; }
-  #tracks li.missing .nm{ color:#ff9d9d; }
-  /* stage */
-  #nowTitle{ font-size:30px; font-weight:800; line-height:1.15; min-height:38px; }
-  #nowSet{ color:#9fd89f; font-size:13px; margin-top:2px; }
-  .bigbtns{ display:flex; gap:10px; margin:16px 0 6px; flex-wrap:wrap; }
-  .bigbtns button{ font-size:19px; padding:14px 20px; border-radius:12px; }
-  #playBtn{ min-width:130px; }
+  .tab{ display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; margin-bottom:6px; }
+  .tab.active{ border-color:var(--grn); background:var(--dim); }
+  .tab .cnt{ color:#9fd89f; font-size:12px; }
+  ul.tlist{ list-style:none; margin:0; padding:0; max-height:44vh; overflow:auto; }
+  ul.tlist li{ display:flex; align-items:center; gap:6px; padding:8px 9px; border:1px solid transparent; border-bottom:1px solid #142514; cursor:pointer; border-radius:8px; }
+  ul.tlist li:hover{ background:#0a140a; }
+  ul.tlist li.current{ border-color:var(--grn); background:var(--dim); }
+  ul.tlist li.played{ opacity:.42; }
+  ul.tlist li .nm{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+  ul.tlist li .st{ font-size:11px; color:#9fd89f; }
+  ul.tlist li.missing .nm{ color:#ff9d9d; }
+  #nowTitle{ font-size:29px; font-weight:800; line-height:1.15; min-height:37px; }
+  #nowMeta{ color:#9fd89f; font-size:13px; margin-top:2px; }
+  #nowMeta .spotTag{ color:var(--amber); font-weight:700; }
+  #upNext{ margin-top:10px; font-size:15px; border:1px dashed var(--line); border-radius:10px; padding:9px 12px; }
+  #upNext b{ color:var(--grn); }
+  #upNext .spotTag{ color:var(--amber); font-weight:700; }
+  .bigbtns{ display:flex; gap:10px; margin:14px 0 6px; flex-wrap:wrap; }
+  .bigbtns button{ font-size:18px; padding:13px 18px; border-radius:12px; }
+  #playBtn{ min-width:128px; }
   #progWrap{ height:16px; background:#111; border:1px solid var(--line); border-radius:9px; margin:14px 0 6px; cursor:pointer; }
   #prog{ height:100%; width:0%; background:var(--grn); border-radius:9px; }
   .times{ display:flex; justify-content:space-between; font-size:13px; color:#9fd89f; }
   input[type=range]{ width:100%; accent-color:var(--grn); }
   .hint{ font-size:12px; color:#7fa87f; line-height:1.5; }
-  .toggleRow{ display:flex; align-items:center; gap:10px; margin-top:10px; }
-  .pill{ font-size:11px; border:1px solid var(--line); border-radius:20px; padding:2px 9px; color:#9fd89f; }
-  #drop{ border:1.5px dashed var(--line); border-radius:12px; padding:16px; text-align:center; color:#9fd89f; font-size:14px; }
+  .toggleRow{ display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  #drop{ border:1.5px dashed var(--line); border-radius:12px; padding:14px; text-align:center; color:#9fd89f; font-size:14px; }
   #drop.over{ border-color:var(--grn); color:var(--grn); }
 </style>
 </head>
 <body>
 <header>
   <h1>RCK STAGE PLAYER</h1>
-  <span class="sub">Plays one track, then stops. You run the show.</span>
+  <span class="sub">Artists stay separate. The playlist runs the show. A commercial drops in on schedule.</span>
 </header>
 
 <div class="wrap">
   <div>
     <div class="card">
-      <h2>Music library</h2>
-      <div id="drop">Drop audio files here</div>
-      <div class="row" style="margin-top:10px">
-        <button id="addFiles" class="primary">Add songs</button>
-        <button id="addFolder">Add a folder</button>
+      <h2>Artists</h2>
+      <div id="artists"></div>
+      <div class="row">
+        <input type="text" id="newArtistName" placeholder="New artist name">
+        <button id="newArtist">Add artist</button>
       </div>
       <div class="row">
-        <button id="reconnect">Reconnect library</button>
-        <span class="hint">After a reload, one click brings your songs back.</span>
+        <button id="renameArtist" class="small">Rename artist</button>
+        <button id="deleteArtist" class="small">Delete artist</button>
+        <button id="sendAll" class="small">Send all songs to playlist</button>
       </div>
     </div>
 
     <div class="card" style="margin-top:14px">
-      <h2>Sets</h2>
-      <div id="sets"></div>
-      <div class="row">
-        <input type="text" id="newSetName" placeholder="New set name — e.g. Spiffy, My Catalog">
-        <button id="newSet">Add set</button>
+      <h2><span id="libTitle">Songs</span></h2>
+      <div id="drop">Drop audio files here — they land with the artist selected above</div>
+      <div class="row" style="margin-top:10px">
+        <button id="addFiles" class="primary">Add songs</button>
+        <button id="addFolder">Add a folder</button>
+        <button id="reconnect">Reconnect library</button>
       </div>
+      <ul class="tlist" id="libList" style="margin-top:10px"></ul>
+      <p class="hint">After a reload, “Reconnect library” brings the songs back with one click. The arrow on a song sends it to tonight's playlist. Drag songs to reorder them.</p>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2><span class="tag">Commercials</span></h2>
       <div class="row">
-        <button id="renameSet" class="small">Rename set</button>
-        <button id="deleteSet" class="small">Delete set</button>
-        <button id="resetPlayed" class="small">Reset played marks</button>
+        <button id="addSpots" class="spot">Load commercials</button>
+        <button id="playSpotNow" class="spot">Play a commercial now</button>
       </div>
-      <p class="hint">New songs land in the set you have open. Drag songs to reorder them. A song dims once it has played.</p>
+      <ul class="tlist" id="spotList" style="margin-top:10px"></ul>
+      <div class="toggleRow">
+        <button id="spotsOnBtn" class="on">Commercial breaks ON</button>
+        <span>every</span>
+        <input type="number" id="breakEvery" min="1" max="10" value="3">
+        <span>songs</span>
+      </div>
+      <p class="hint">Commercials play in the order listed, one per break, then loop back to the top. Drag to reorder the rotation.</p>
     </div>
 
     <div class="card" style="margin-top:14px">
       <h2>Send music to</h2>
       <select id="sink"></select>
       <div class="row"><button id="refreshSink" class="small">Refresh device list</button></div>
-      <p class="hint">On the show PC, pick <b>CABLE Input</b> here so the music goes down the cable into the Space, while your own ears stay on the room from your phone or speakers. This tab never touches your microphone.</p>
+      <p class="hint">On the show PC, pick <b>CABLE Input</b> so the music goes down the cable into the Space, while your ears stay on the room from your phone. This tab never touches your microphone.</p>
     </div>
   </div>
 
@@ -101,29 +120,34 @@
     <div class="card">
       <h2>Now on stage</h2>
       <div id="nowTitle">Nothing loaded</div>
-      <div id="nowSet">Pick a song from the list, or press Next.</div>
+      <div id="nowMeta">Build tonight's playlist, then press Play.</div>
       <div class="bigbtns">
         <button id="prevBtn" title="Back (←)">⏮ Back</button>
         <button id="playBtn" class="primary" title="Play / Pause (Space)">▶ Play</button>
         <button id="stopBtn" title="Stop (S)">⏹ Stop</button>
         <button id="nextBtn" title="Next (→)">Next ⏭</button>
       </div>
+      <div id="upNext">Up next: —</div>
       <div id="progWrap"><div id="prog"></div></div>
       <div class="times"><span id="tEl">0:00</span><span id="tLeft">-0:00</span></div>
-      <div class="toggleRow">
-        <span>Volume</span>
-      </div>
+      <div class="toggleRow"><span>Volume</span></div>
       <input type="range" id="vol" min="0" max="100" value="90">
       <div class="toggleRow">
         <button id="modeBtn" class="on">Stops after each song</button>
-        <span class="hint">Tap to switch to “Roll the whole set” when you do want it to keep playing.</span>
+        <span class="hint">Tap to switch to “Roll the whole list” when you want it to keep playing on its own.</span>
       </div>
     </div>
 
     <div class="card" style="margin-top:14px">
-      <h2 id="listTitle">Songs</h2>
-      <ul id="tracks"></ul>
-      <p class="hint" id="emptyHint">No songs in this set yet. Add some on the left.</p>
+      <h2>Tonight's playlist</h2>
+      <ul class="tlist" id="playList"></ul>
+      <p class="hint" id="plEmpty">The playlist is empty. Send songs in from any artist on the left.</p>
+      <div class="row">
+        <button id="clearPlayedPl" class="small">Remove played songs</button>
+        <button id="clearPl" class="small">Clear the whole playlist</button>
+        <button id="resetPlayed" class="small">Reset played marks</button>
+      </div>
+      <p class="hint">Songs play top to bottom. A song dims once it has played. The commercial break counts songs played from this list.</p>
     </div>
   </div>
 </div>
@@ -140,21 +164,32 @@ const AUDIO_EXT = /\.(mp3|m4a|wav|ogg|oga|flac|aac|opus|webm)$/i;
 const uid = () => Math.random().toString(36).slice(2,10);
 
 /* ---------- state ---------- */
-let S = JSON.parse(localStorage.getItem("rcksp-state") || "null") || {
-  sets:[{id:uid(), name:"My Catalog", trackIds:[]}],
-  tracks:{}, activeSetId:null, currentTrackId:null, stopAfter:true, volume:90
-};
-if(!S.activeSetId || !S.sets.find(s=>s.id===S.activeSetId)) S.activeSetId = S.sets[0].id;
-const files = new Map();       // trackId -> File (resolved this session)
-const handles = new Map();     // trackId -> FileSystemFileHandle
+function freshState(){
+  const a = {id:uid(), name:"My Catalog", trackIds:[]};
+  return { artists:[a], tracks:{}, commercials:[], playlist:[],
+    activeArtistId:a.id, currentTrackId:null, currentSource:null, plPos:0,
+    songsSinceBreak:0, pendingBreak:false, spotIdx:0,
+    spotsOn:true, breakEvery:3, stopAfter:true, volume:90 };
+}
+let S;
+try{ S = JSON.parse(localStorage.getItem("rcksp-state-v2") || "null"); }catch(e){ S = null; }
+if(!S){
+  S = freshState();
+  try{ const old = JSON.parse(localStorage.getItem("rcksp-state") || "null");
+    if(old && old.sets){ S.artists = old.sets.map(s=>({id:s.id, name:s.name, trackIds:s.trackIds||[]}));
+      S.tracks = old.tracks || {}; S.activeArtistId = S.artists[0] ? S.artists[0].id : S.activeArtistId;
+      S.stopAfter = old.stopAfter !== false; S.volume = old.volume || 90; }
+  }catch(e){}
+}
+const files = new Map();
+const handles = new Map();
 let objUrl = null;
+function save(){ localStorage.setItem("rcksp-state-v2", JSON.stringify(S)); }
+const artist = () => S.artists.find(a=>a.id===S.activeArtistId) || S.artists[0];
+const trackName = id => (S.tracks[id]||{}).name || "?";
 
-function save(){ localStorage.setItem("rcksp-state", JSON.stringify(S)); }
-const activeSet = () => S.sets.find(s=>s.id===S.activeSetId);
-
-/* ---------- IndexedDB for file handles ---------- */
-const idb = {
-  db:null,
+/* ---------- IndexedDB (file handles) ---------- */
+const idb = { db:null,
   open(){ return new Promise((res,rej)=>{ const r=indexedDB.open("rck-stage-player",1);
     r.onupgradeneeded=()=>r.result.createObjectStore("handles");
     r.onsuccess=()=>{ idb.db=r.result; res(); }; r.onerror=()=>rej(r.error); }); },
@@ -168,50 +203,46 @@ const idb = {
     c.onerror=()=>rej(c.error); }); }
 };
 
-/* ---------- library ---------- */
-async function addTrack(file, handle, setId){
+/* ---------- adding tracks ---------- */
+async function addTrack(file, handle, dest){
   const id = uid();
   S.tracks[id] = { id, name:file.name.replace(/\.[^.]+$/,""), played:false };
-  S.sets.find(s=>s.id===setId).trackIds.push(id);
+  if(dest==="spots") S.commercials.push(id); else artist().trackIds.push(id);
   files.set(id, file);
   if(handle){ handles.set(id, handle); try{ await idb.put(id, handle); }catch(e){} }
   save(); render();
 }
-async function addFiles(list, setId){
-  for(const f of list){ if(AUDIO_EXT.test(f.name) || (f.type||"").startsWith("audio/")) await addTrack(f, null, setId); }
-}
-async function walkDir(dirHandle, setId){
+async function addFiles(list, dest){ for(const f of list){ if(AUDIO_EXT.test(f.name) || (f.type||"").startsWith("audio/")) await addTrack(f, null, dest); } }
+async function walkDir(dirHandle, dest){
   for await (const entry of dirHandle.values()){
-    if(entry.kind==="file"){ const f = await entry.getFile(); if(AUDIO_EXT.test(f.name)) await addTrack(f, entry, setId); }
-    else if(entry.kind==="directory"){ await walkDir(entry, setId); }
+    if(entry.kind==="file"){ const f = await entry.getFile(); if(AUDIO_EXT.test(f.name)) await addTrack(f, entry, dest); }
+    else if(entry.kind==="directory"){ await walkDir(entry, dest); }
   }
 }
-
-$("#addFiles").onclick = async ()=>{
+async function pickFiles(dest){
   if(window.showOpenFilePicker){
     try{ const hs = await showOpenFilePicker({multiple:true, types:[{description:"Audio", accept:{"audio/*":[".mp3",".m4a",".wav",".ogg",".flac",".aac",".opus"]}}]});
-      for(const h of hs){ const f = await h.getFile(); await addTrack(f, h, S.activeSetId); } }catch(e){}
-  } else $("#fileFallback").click();
-};
-$("#fileFallback").onchange = e=>{ addFiles([...e.target.files], S.activeSetId); e.target.value=""; };
+      for(const h of hs){ const f = await h.getFile(); await addTrack(f, h, dest); } }catch(e){}
+  } else { pendingDest = dest; $("#fileFallback").click(); }
+}
+let pendingDest = "artist";
+$("#addFiles").onclick = ()=>pickFiles("artist");
+$("#addSpots").onclick = ()=>pickFiles("spots");
+$("#fileFallback").onchange = e=>{ addFiles([...e.target.files], pendingDest); e.target.value=""; };
 $("#addFolder").onclick = async ()=>{
-  if(window.showDirectoryPicker){
-    try{ const d = await showDirectoryPicker(); await walkDir(d, S.activeSetId); }catch(e){}
-  } else $("#folderFallback").click();
+  if(window.showDirectoryPicker){ try{ const d = await showDirectoryPicker(); await walkDir(d, "artist"); }catch(e){} }
+  else { pendingDest = "artist"; $("#folderFallback").click(); }
 };
-$("#folderFallback").onchange = e=>{ addFiles([...e.target.files], S.activeSetId); e.target.value=""; };
-
+$("#folderFallback").onchange = e=>{ addFiles([...e.target.files], pendingDest); e.target.value=""; };
 const drop = $("#drop");
 ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", async e=>{
-  const items = [...(e.dataTransfer.items||[])];
-  let usedHandle = false;
+  const items = [...(e.dataTransfer.items||[])]; let used = false;
   for(const it of items){ if(it.getAsFileSystemHandle){ const h = await it.getAsFileSystemHandle();
-    if(h && h.kind==="file"){ usedHandle=true; const f = await h.getFile(); if(AUDIO_EXT.test(f.name)) await addTrack(f, h, S.activeSetId); } } }
-  if(!usedHandle) addFiles([...e.dataTransfer.files], S.activeSetId);
+    if(h && h.kind==="file"){ used = true; const f = await h.getFile(); if(AUDIO_EXT.test(f.name)) await addTrack(f, h, "artist"); } } }
+  if(!used) addFiles([...e.dataTransfer.files], "artist");
 });
-
 $("#reconnect").onclick = async ()=>{
   for(const [id,h] of handles){
     try{ if(await h.queryPermission({mode:"read"})!=="granted") await h.requestPermission({mode:"read"});
@@ -220,27 +251,33 @@ $("#reconnect").onclick = async ()=>{
   render();
 };
 
-/* ---------- sets ---------- */
-$("#newSet").onclick = ()=>{
-  const name = $("#newSetName").value.trim() || "New Set";
-  const s = {id:uid(), name, trackIds:[]}; S.sets.push(s); S.activeSetId = s.id;
-  $("#newSetName").value=""; save(); render();
+/* ---------- artists ---------- */
+$("#newArtist").onclick = ()=>{
+  const name = $("#newArtistName").value.trim() || "New Artist";
+  const a = {id:uid(), name, trackIds:[]}; S.artists.push(a); S.activeArtistId = a.id;
+  $("#newArtistName").value=""; save(); render();
 };
-$("#renameSet").onclick = ()=>{
-  const name = prompt("Rename this set:", activeSet().name);
-  if(name && name.trim()){ activeSet().name = name.trim(); save(); render(); }
+$("#renameArtist").onclick = ()=>{
+  const name = prompt("Rename this artist:", artist().name);
+  if(name && name.trim()){ artist().name = name.trim(); save(); render(); }
 };
-$("#deleteSet").onclick = ()=>{
-  if(S.sets.length<=1){ alert("Keep at least one set."); return; }
-  if(!confirm("Delete the set “"+activeSet().name+"” and its song list? The files on your PC are not touched.")) return;
-  for(const id of activeSet().trackIds){ delete S.tracks[id]; files.delete(id); handles.delete(id); idb.del(id).catch(()=>{}); }
-  S.sets = S.sets.filter(s=>s.id!==S.activeSetId); S.activeSetId = S.sets[0].id;
-  if(!S.sets.find(s=>s.trackIds.includes(S.currentTrackId))) S.currentTrackId = null;
+$("#deleteArtist").onclick = ()=>{
+  if(S.artists.length<=1){ alert("Keep at least one artist."); return; }
+  if(!confirm("Delete “"+artist().name+"” and their song list? The files on your PC are not touched.")) return;
+  const gone = new Set(artist().trackIds);
+  for(const id of gone){ delete S.tracks[id]; files.delete(id); handles.delete(id); idb.del(id).catch(()=>{}); }
+  S.playlist = S.playlist.filter(p=>!gone.has(p.trackId));
+  S.artists = S.artists.filter(a=>a.id!==S.activeArtistId); S.activeArtistId = S.artists[0].id;
   save(); render();
 };
-$("#resetPlayed").onclick = ()=>{ for(const id of activeSet().trackIds) S.tracks[id].played=false; save(); render(); };
+$("#sendAll").onclick = ()=>{ for(const id of artist().trackIds) S.playlist.push({entryId:uid(), trackId:id}); save(); render(); };
 
-/* ---------- playback ---------- */
+/* ---------- commercials settings ---------- */
+$("#spotsOnBtn").onclick = ()=>{ S.spotsOn = !S.spotsOn; if(!S.spotsOn) S.pendingBreak = false; save(); render(); };
+$("#breakEvery").onchange = e=>{ S.breakEvery = Math.max(1, Math.min(10, +e.target.value||3)); e.target.value = S.breakEvery; save(); render(); };
+$("#playSpotNow").onclick = ()=>{ if(!S.commercials.length){ alert("No commercials loaded yet."); return; } playSpot(true); };
+
+/* ---------- playback engine ---------- */
 async function ensureFile(id){
   if(files.has(id)) return files.get(id);
   const h = handles.get(id);
@@ -248,65 +285,77 @@ async function ensureFile(id){
     const f = await h.getFile(); files.set(id, f); return f; }catch(e){ return null; } }
   return null;
 }
-async function loadTrack(id, autoplay){
+async function stage(id, source){
   const f = await ensureFile(id);
-  if(!f){ alert("That song is not connected yet — click “Reconnect library”, or add the file again."); return; }
-  S.currentTrackId = id; save();
+  if(!f){ alert("That file is not connected yet — click “Reconnect library”, or add it again."); return false; }
+  S.currentTrackId = id; S.currentSource = source; save();
   if(objUrl) URL.revokeObjectURL(objUrl);
   objUrl = URL.createObjectURL(f);
-  au.src = objUrl;
-  render();
-  if(autoplay) au.play().catch(()=>{});
+  au.src = objUrl; render();
+  au.play().catch(()=>{});
+  return true;
 }
-function queue(offset){
-  const ids = activeSet().trackIds; if(!ids.length) return;
-  let i = ids.indexOf(S.currentTrackId);
-  i = i<0 ? (offset>0?0:ids.length-1) : (i+offset+ids.length)%ids.length;
-  loadTrack(ids[i], true);
+function nextSpotId(){
+  if(!S.commercials.length) return null;
+  return S.commercials[S.spotIdx % S.commercials.length];
+}
+async function playSpot(manual){
+  const id = nextSpotId(); if(!id) return false;
+  S.spotIdx = (S.spotIdx + 1) % Math.max(1, S.commercials.length);
+  S.pendingBreak = false; S.songsSinceBreak = 0;
+  const ok = await stage(id, "spot");
+  if(ok) save();
+  return ok;
+}
+async function advance(){
+  if(S.pendingBreak && S.spotsOn && S.commercials.length){ if(await playSpot(false)) return; }
+  if(S.plPos < S.playlist.length){
+    const entry = S.playlist[S.plPos];
+    await stage(entry.trackId, "playlist");
+  } else { au.pause(); }
 }
 $("#playBtn").onclick = ()=>{
-  if(!S.currentTrackId){ queue(1); return; }
-  if(au.paused){ if(!au.src){ loadTrack(S.currentTrackId, true); } else au.play().catch(()=>{}); }
-  else au.pause();
+  if(au.src && S.currentTrackId && au.paused){ au.play().catch(()=>{}); return; }
+  if(!au.src || !S.currentTrackId || au.ended){ advance(); return; }
+  if(!au.paused) au.pause();
 };
 $("#stopBtn").onclick = ()=>{ au.pause(); au.currentTime = 0; };
-$("#nextBtn").onclick = ()=>queue(1);
-$("#prevBtn").onclick = ()=>queue(-1);
-au.onended = ()=>{
-  const t = S.tracks[S.currentTrackId]; if(t){ t.played = true; save(); }
-  if(S.stopAfter){ render(); }
-  else queue(1);
+$("#nextBtn").onclick = ()=>{ if(S.currentSource==="playlist") S.plPos++; advance(); };
+$("#prevBtn").onclick = ()=>{ if(S.currentSource==="playlist" && S.plPos>0){ S.plPos--; } advance(); };
+au.onended = async ()=>{
+  const t = S.tracks[S.currentTrackId]; if(t){ t.played = true; }
+  if(S.currentSource==="playlist"){
+    S.plPos++; S.songsSinceBreak++;
+    if(S.spotsOn && S.breakEvery>0 && S.songsSinceBreak >= S.breakEvery && S.commercials.length) S.pendingBreak = true;
+  }
+  if(S.currentSource==="spot"){ S.pendingBreak = false; S.songsSinceBreak = 0; }
+  save(); render();
+  if(!S.stopAfter) advance(); else render();
 };
 au.onplay = ()=>{ $("#playBtn").textContent = "⏸ Pause"; };
 au.onpause = ()=>{ $("#playBtn").textContent = "▶ Play"; };
 au.ontimeupdate = ()=>{
-  if(au.duration){ $("#prog").style.width = (au.currentTime/au.duration*100)+"%"; }
+  if(au.duration) $("#prog").style.width = (au.currentTime/au.duration*100)+"%";
   $("#tEl").textContent = fmt(au.currentTime);
   $("#tLeft").textContent = "-"+fmt(Math.max(0,(au.duration||0)-au.currentTime));
 };
-$("#progWrap").onclick = e=>{
-  if(!au.duration) return;
-  const r = e.currentTarget.getBoundingClientRect();
-  au.currentTime = au.duration * ((e.clientX-r.left)/r.width);
-};
-$("#vol").value = S.volume; au.volume = S.volume/100;
+$("#progWrap").onclick = e=>{ if(!au.duration) return;
+  const r = e.currentTarget.getBoundingClientRect(); au.currentTime = au.duration * ((e.clientX-r.left)/r.width); };
 $("#vol").oninput = e=>{ S.volume = +e.target.value; au.volume = S.volume/100; save(); };
-$("#modeBtn").onclick = ()=>{
-  S.stopAfter = !S.stopAfter; save(); renderMode();
-};
-function renderMode(){
-  const b = $("#modeBtn");
-  b.textContent = S.stopAfter ? "Stops after each song" : "Rolling the whole set";
-  b.classList.toggle("on", S.stopAfter);
-}
+$("#modeBtn").onclick = ()=>{ S.stopAfter = !S.stopAfter; save(); render(); };
 document.addEventListener("keydown", e=>{
   if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   if(e.code==="Space"){ e.preventDefault(); $("#playBtn").click(); }
   else if(e.key==="s"||e.key==="S"){ $("#stopBtn").click(); }
-  else if(e.key==="ArrowRight"){ queue(1); }
-  else if(e.key==="ArrowLeft"){ queue(-1); }
+  else if(e.key==="ArrowRight"){ $("#nextBtn").click(); }
+  else if(e.key==="ArrowLeft"){ $("#prevBtn").click(); }
 });
 const fmt = s=>{ s=Math.floor(s||0); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+
+/* ---------- playlist controls ---------- */
+$("#clearPl").onclick = ()=>{ if(confirm("Clear the whole playlist?")){ S.playlist = []; S.plPos = 0; S.songsSinceBreak = 0; S.pendingBreak = false; save(); render(); } };
+$("#clearPlayedPl").onclick = ()=>{ S.playlist = S.playlist.filter(p=>!(S.tracks[p.trackId]||{}).played); S.plPos = 0; save(); render(); };
+$("#resetPlayed").onclick = ()=>{ for(const id in S.tracks) S.tracks[id].played = false; save(); render(); };
 
 /* ---------- output device ---------- */
 async function listSinks(){
@@ -316,78 +365,135 @@ async function listSinks(){
     const outs = devs.filter(d=>d.kind==="audiooutput");
     sel.innerHTML = "";
     if(!outs.length){ sel.innerHTML = "<option value=''>Default speakers</option>"; return; }
-    outs.forEach((d,i)=>{ const o=document.createElement("option"); o.value=d.deviceId;
-      o.textContent = d.label || ("Output "+(i+1)); sel.appendChild(o); });
+    outs.forEach((d,i)=>{ const o=document.createElement("option"); o.value=d.deviceId; o.textContent = d.label || ("Output "+(i+1)); sel.appendChild(o); });
     if(cur) sel.value = cur;
   }catch(e){ sel.innerHTML = "<option value=''>Default speakers</option>"; }
 }
 $("#sink").onchange = async e=>{ if(au.setSinkId){ try{ await au.setSinkId(e.target.value); }catch(err){} } };
 $("#refreshSink").onclick = listSinks;
-if(navigator.mediaDevices && navigator.mediaDevices.addEventListener)
-  navigator.mediaDevices.addEventListener("devicechange", listSinks);
+if(navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", listSinks);
 
 /* ---------- render ---------- */
-let dragId = null;
+let dragCtx = null;
+function songRow(id, opts){
+  const t = S.tracks[id]; if(!t) return document.createElement("li");
+  const li = document.createElement("li");
+  li.draggable = true;
+  li.className = (id===S.currentTrackId?"current ":"") + (t.played?"played ":"") + (!files.has(id)&&!handles.has(id)?"missing":"");
+  let btns = "";
+  if(opts.send) btns += "<button class='small' data-act='send' title='Send to playlist'>→ Playlist</button>";
+  if(opts.spot) btns += "<button class='small' data-act='play' title='Play now'>▶</button>";
+  btns += "<button class='small' data-act='up' title='Move up'>↑</button><button class='small' data-act='dn' title='Move down'>↓</button>";
+  if(opts.del) btns += "<button class='small' data-act='del' title='Remove'>✕</button>";
+  li.innerHTML = "<span class='nm'>"+escapeHtml(t.name)+"</span>" +
+    (id===S.currentTrackId ? "<span class='st'>ON STAGE</span>" : t.played ? "<span class='st'>played</span>" : "") + btns;
+  li.onclick = e=>{
+    const act = e.target.getAttribute && e.target.getAttribute("data-act");
+    if(act){ e.stopPropagation(); opts.onAct && opts.onAct(act, id, li); return; }
+    if(opts.onPlay) opts.onPlay(id);
+  };
+  li.ondragstart = ()=>{ dragCtx = {list:opts.listKey, id}; };
+  li.ondragover = e=>e.preventDefault();
+  li.ondrop = e=>{ e.preventDefault(); if(dragCtx && dragCtx.list===opts.listKey && dragCtx.id!==id) opts.onReorder(dragCtx.id, id); dragCtx = null; };
+  return li;
+}
+function moveIn(arr, id, d){ const i = arr.indexOf(id); const j = i+d; if(i<0||j<0||j>=arr.length) return; [arr[i],arr[j]]=[arr[j],arr[i]]; }
+function reorderIn(arr, fromId, toId){ const a = arr.indexOf(fromId), b = arr.indexOf(toId); if(a<0||b<0) return; arr.splice(a,1); arr.splice(b,0,fromId); }
+
 function render(){
-  const setsEl = $("#sets"); setsEl.innerHTML = "";
-  for(const s of S.sets){
+  /* artists */
+  const aEl = $("#artists"); aEl.innerHTML = "";
+  for(const a of S.artists){
     const b = document.createElement("button");
-    b.className = "settab" + (s.id===S.activeSetId ? " active" : "");
-    b.innerHTML = "<span>"+escapeHtml(s.name)+"</span><span class='cnt'>"+s.trackIds.length+" songs</span>";
-    b.onclick = ()=>{ S.activeSetId = s.id; save(); render(); };
-    setsEl.appendChild(b);
+    b.className = "tab" + (a.id===S.activeArtistId ? " active" : "");
+    b.innerHTML = "<span>"+escapeHtml(a.name)+"</span><span class='cnt'>"+a.trackIds.length+" songs</span>";
+    b.onclick = ()=>{ S.activeArtistId = a.id; save(); render(); };
+    aEl.appendChild(b);
   }
-  $("#listTitle").textContent = "Songs — " + activeSet().name;
-  const ul = $("#tracks"); ul.innerHTML = "";
-  const ids = activeSet().trackIds;
-  $("#emptyHint").style.display = ids.length ? "none" : "block";
-  for(const id of ids){
-    const t = S.tracks[id]; if(!t) continue;
-    const li = document.createElement("li");
-    li.draggable = true;
-    li.className = (id===S.currentTrackId?"current ":"") + (t.played?"played ":"") + (!files.has(id)&&!handles.has(id)?"missing":"");
-    li.innerHTML = "<span class='nm'>"+escapeHtml(t.name)+"</span>" +
-      (id===S.currentTrackId ? "<span class='st'>ON STAGE</span>" : t.played ? "<span class='st'>played</span>" : "") +
-      "<button class='small' data-mv='-1' title='Move up'>↑</button>" +
-      "<button class='small' data-mv='1' title='Move down'>↓</button>" +
-      "<button class='small' data-del='1' title='Remove from set'>✕</button>";
-    li.onclick = e=>{
-      const mv = e.target.getAttribute && e.target.getAttribute("data-mv");
-      const del = e.target.getAttribute && e.target.getAttribute("data-del");
-      if(mv){ move(id, +mv); e.stopPropagation(); return; }
-      if(del){ removeTrack(id); e.stopPropagation(); return; }
-      loadTrack(id, true);
-    };
-    li.ondragstart = ()=>{ dragId = id; };
-    li.ondragover = e=>e.preventDefault();
-    li.ondrop = e=>{ e.preventDefault(); if(dragId && dragId!==id) reorder(dragId, id); dragId=null; };
-    ul.appendChild(li);
+  $("#libTitle").textContent = "Songs — " + (artist() ? artist().name : "");
+  /* library list */
+  const lib = $("#libList"); lib.innerHTML = "";
+  for(const id of (artist() ? artist().trackIds : [])){
+    lib.appendChild(songRow(id, { listKey:"lib", send:true, del:true,
+      onPlay:(tid)=>stage(tid, "artist"),
+      onReorder:(f,t)=>{ reorderIn(artist().trackIds, f, t); save(); render(); },
+      onAct:(act, tid)=>{
+        if(act==="send"){ S.playlist.push({entryId:uid(), trackId:tid}); }
+        if(act==="up") moveIn(artist().trackIds, tid, -1);
+        if(act==="dn") moveIn(artist().trackIds, tid, 1);
+        if(act==="del"){ if(confirm("Remove “"+trackName(tid)+"” from this artist?")){ removeTrack(tid); return; } }
+        save(); render();
+      }}));
   }
+  /* commercials */
+  const sl = $("#spotList"); sl.innerHTML = "";
+  S.commercials.forEach((id, i)=>{
+    const li = songRow(id, { listKey:"spots", del:true,
+      onPlay:(tid)=>{ S.spotIdx = S.commercials.indexOf(tid); playSpot(true); },
+      onReorder:(f,t)=>{ reorderIn(S.commercials, f, t); save(); render(); },
+      onAct:(act, tid)=>{
+        if(act==="up") moveIn(S.commercials, tid, -1);
+        if(act==="dn") moveIn(S.commercials, tid, 1);
+        if(act==="del"){ if(confirm("Remove this commercial?")){ removeTrack(tid); return; } }
+        save(); render();
+      }});
+    if(i === S.spotIdx % Math.max(1,S.commercials.length)){
+      const badge = document.createElement("span"); badge.className = "st"; badge.style.color = "var(--amber)"; badge.textContent = "NEXT UP";
+      li.insertBefore(badge, li.children[1] || null);
+    }
+    sl.appendChild(li);
+  });
+  /* playlist */
+  const pl = $("#playList"); pl.innerHTML = "";
+  $("#plEmpty").style.display = S.playlist.length ? "none" : "block";
+  S.playlist.forEach((entry, idx)=>{
+    const li = songRow(entry.trackId, { listKey:"pl", del:true,
+      onPlay:(tid)=>{ S.plPos = idx; stage(tid, "playlist"); },
+      onReorder:(f,t)=>{},
+      onAct:(act, tid, liEl)=>{
+        if(act==="del"){ S.playlist.splice(idx,1); if(S.plPos>idx) S.plPos--; }
+        if(act==="up" && idx>0){ [S.playlist[idx-1],S.playlist[idx]]=[S.playlist[idx],S.playlist[idx-1]]; }
+        if(act==="dn" && idx<S.playlist.length-1){ [S.playlist[idx+1],S.playlist[idx]]=[S.playlist[idx],S.playlist[idx+1]]; }
+        save(); render();
+      }});
+    li.draggable = false;
+    if(idx===S.plPos && S.currentSource==="playlist") li.classList.add("current");
+    pl.appendChild(li);
+  });
+  /* stage */
   const cur = S.tracks[S.currentTrackId];
   $("#nowTitle").textContent = cur ? cur.name : "Nothing loaded";
-  $("#nowSet").textContent = cur ? ("From the set: " + (S.sets.find(s=>s.trackIds.includes(cur.id))||{}).name) : "Pick a song from the list, or press Next.";
-  renderMode();
-}
-function move(id, d){
-  const ids = activeSet().trackIds; const i = ids.indexOf(id); const j = i+d;
-  if(j<0||j>=ids.length) return; [ids[i],ids[j]]=[ids[j],ids[i]]; save(); render();
-}
-function reorder(fromId, toId){
-  const ids = activeSet().trackIds; const a = ids.indexOf(fromId), b = ids.indexOf(toId);
-  ids.splice(a,1); ids.splice(b,0,fromId); save(); render();
+  if(S.currentSource==="spot") $("#nowMeta").innerHTML = "<span class='spotTag'>COMMERCIAL</span>";
+  else if(cur) $("#nowMeta").textContent = S.currentSource==="playlist" ? "From tonight's playlist" : "From the artist library";
+  else $("#nowMeta").textContent = "Build tonight's playlist, then press Play.";
+  let up = "—";
+  if(S.pendingBreak && S.spotsOn && S.commercials.length) up = "<span class='spotTag'>COMMERCIAL:</span> " + escapeHtml(trackName(nextSpotId()));
+  else if(S.plPos < S.playlist.length) up = "<b>" + escapeHtml(trackName(S.playlist[S.plPos].trackId)) + "</b>";
+  else if(S.playlist.length) up = "End of the playlist";
+  $("#upNext").innerHTML = "Up next: " + up +
+    (S.spotsOn && S.commercials.length ? " &nbsp;·&nbsp; Songs until the next commercial: <b>" + Math.max(0, S.breakEvery - S.songsSinceBreak) + "</b>" : "");
+  $("#spotsOnBtn").textContent = S.spotsOn ? "Commercial breaks ON" : "Commercial breaks OFF";
+  $("#spotsOnBtn").classList.toggle("on", S.spotsOn);
+  $("#breakEvery").value = S.breakEvery;
+  const mb = $("#modeBtn");
+  mb.textContent = S.stopAfter ? "Stops after each song" : "Rolling the whole list";
+  mb.classList.toggle("on", S.stopAfter);
 }
 function removeTrack(id){
-  for(const s of S.sets) s.trackIds = s.trackIds.filter(x=>x!==id);
+  for(const a of S.artists) a.trackIds = a.trackIds.filter(x=>x!==id);
+  S.commercials = S.commercials.filter(x=>x!==id);
+  S.playlist = S.playlist.filter(p=>p.trackId!==id);
   delete S.tracks[id]; files.delete(id); handles.delete(id); idb.del(id).catch(()=>{});
-  if(S.currentTrackId===id){ S.currentTrackId=null; au.pause(); au.removeAttribute("src"); }
+  if(S.currentTrackId===id){ S.currentTrackId = null; au.pause(); au.removeAttribute("src"); }
   save(); render();
 }
-function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 /* ---------- boot ---------- */
 (async ()=>{
   try{ await idb.open(); const all = await idb.all(); for(const k in all) handles.set(k, all[k]); }catch(e){}
-  render(); listSinks();
+  $("#vol").value = S.volume; au.volume = S.volume/100;
+  save(); render(); listSinks();
 })();
 </script>
 </body>
