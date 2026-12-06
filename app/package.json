@@ -1,0 +1,79 @@
+{
+  "author": "Muse",
+  "build": {
+    "appId": "com.rck.stageplayer",
+    "fileAssociations": [
+      {
+        "ext": "mp3",
+        "name": "Audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "m4a",
+        "name": "Audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "wav",
+        "name": "Audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "flac",
+        "name": "Audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "ogg",
+        "name": "Audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "oga",
+        "name": "Audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "opus",
+        "name": "Audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "aac",
+        "name": "Audio",
+        "role": "Viewer"
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "oneClick": false,
+      "script": "installer.nsi"
+    },
+    "productName": "RCK Stage Player",
+    "win": {
+      "signAndEditExecutable": false,
+      "target": "nsis"
+    }
+  },
+  "description": "RCK Stage Player \u2014 one song at a time, stops after each track. Built for live X Space shows.",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "name": "rck-stage-player",
+  "private": true,
+  "productName": "RCK Stage Player",
+  "scripts": {
+    "dist": "electron-builder --win nsis",
+    "start": "electron ."
+  },
+  "version": "1.0.0",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}
